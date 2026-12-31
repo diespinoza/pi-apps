@@ -1,0 +1,16 @@
+#!/bin/bash
+install_dir="$HOME/.local/share/dwarf-fortress"
+desktop_file="$HOME/.local/share/applications/dwarf-fortress.desktop"
+
+rm -f "$desktop_file" || error "Failed to remove menu entry"
+
+# The game folder contains only program files (and our launcher) and is safe to delete.
+# Saves, settings and mods live in "$HOME/.local/share/Bay 12 Games/Dwarf Fortress";
+# that is user data, so it is deliberately left alone.
+rm -rf "$install_dir" || error "Failed to remove $install_dir"
+
+# Removes the SDL2/bzip2 packages this app pulled in, if nothing else needs them.
+# Box64 is left installed: it is its own Pi-Apps app and other apps may use it.
+purge_packages || exit 1
+
+status_green "Dwarf Fortress uninstalled. Your saves and settings were kept in ~/.local/share/Bay 12 Games/Dwarf Fortress"

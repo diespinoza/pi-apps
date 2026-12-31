@@ -1,0 +1,93 @@
+#!/bin/bash
+# Dwarf Fortress Classic (free x86_64 Linux build) running through Box64.
+# Everything is installed per-user under ~/.local: the game writes logs into its
+# own folder, so a root-owned system location would not work without extra steps.
+# Keep version and sha256 together at the top; updating the game means changing both.
+version=53_16
+sha256="2f9c0134b2465cccb705b8d3e322cdff07df7374ffbfafffe8f982f2ef7e7e7d"   # sha256sum of df_${version}_linux.tar.bz2; leave empty to skip verification
+install_dir="$HOME/.local/share/dwarf-fortress"
+url="https://www.bay12games.com/dwarves/df_${version}_linux.tar.bz2"
+desktop_file="$HOME/.local/share/applications/dwarf-fortress.desktop"
+
+# Box64 is a Pi-Apps app, so install it through Pi-Apps instead of apt.
+"${DIRECTORY}/manage" install-if-not-installed Box64 || error "Box64 failed to install somehow!"
+
+# The classic build ships without SDL2; Box64 wraps the native arm64 copies.
+install_packages libsdl2-2.0-0 libsdl2-image-2.0-0 libglu1-mesa bzip2 || exit 1
+
+# Start clean. The game folder holds only program files; saves, prefs and mods
+# live in "$HOME/.local/share/Bay 12 Games/Dwarf Fortress", which we never touch.
+rm -rf "$install_dir" || error "Failed to remove the old Dwarf Fortress folder!"
+
+status "Downloading Dwarf Fortress ${version//_/.}..."
+rm -f /tmp/df_linux.tar.bz2
+wget -O /tmp/df_linux.tar.bz2 "$url" || error "Failed to download $url"
+
+# Bay 12 publishes no checksums, so this compares against a hash recorded when
+# the script was tested. A mismatch means the file on the server changed.
+if [ -n "$sha256" ]; then
+  status "Verifying download..."
+  echo "$sha256  /tmp/df_linux.tar.bz2" | sha256sum -c --quiet \
+    || error "Checksum mismatch! The downloaded file does not match the version this script was tested with. Refusing to install."
+fi
+
+status "Extracting..."
+rm -rf /tmp/df_extract
+mkdir -p /tmp/df_extract || error "Failed to create temp folder"
+tar -xjf /tmp/df_linux.tar.bz2 -C /tmp/df_extract || error "Failed to extract with tar!"
+rm -f /tmp/df_linux.tar.bz2
+
+# Don't assume the archive layout (a df_linux wrapper folder, files at the top
+# level, etc.). Locate the launcher wherever it landed and treat its folder as
+# the game root. Prefer run_df; fall back to the dwarfort binary.
+launcher_path="$(find /tmp/df_extract -type f -name run_df | head -n1)"
+if [ -n "$launcher_path" ]; then
+  launcher=run_df
+else
+  launcher_path="$(find /tmp/df_extract -type f -name dwarfort | head -n1)"
+  launcher=dwarfort
+fi
+if [ -z "$launcher_path" ]; then
+  echo "Archive contents:"
+  find /tmp/df_extract -maxdepth 3 | sed 's|^/tmp/df_extract/||' | head -n 60
+  error "Neither run_df nor dwarfort was found in the archive; the download layout has changed. See the listing above."
+fi
+game_root="$(dirname "$launcher_path")"
+status "Found launcher: ${launcher_path#/tmp/df_extract/}"
+
+mkdir -p "$(dirname "$install_dir")"
+mv "$game_root" "$install_dir" || error "Failed to move the game into $install_dir"
+rm -rf /tmp/df_extract
+chmod +x "$install_dir/run_df" "$install_dir/dwarfort" 2>/dev/null
+
+# Launcher lives inside the game folder, so no system files are touched.
+# It cds into the game folder (the game writes gamelog/errorlog there), gives the
+# window a stable class so the panel can match it to our .desktop entry (otherwise
+# SDL names it after the box64 binary and the taskbar shows a generic icon), and
+# runs the game through Box64. The bundled libraries are made findable in case
+# run_df is missing and we are running dwarfort directly.
+status "Creating launcher..."
+echo '#!/bin/bash
+cd "'"$install_dir"'" || exit 1
+export SDL_VIDEO_X11_WMCLASS=dwarfort SDL_VIDEO_WAYLAND_WMCLASS=dwarfort
+export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}'"$install_dir"'"
+exec box64 ./'"$launcher"' "$@"' > "$install_dir/dwarf-fortress" || error "Failed to create launcher"
+chmod +x "$install_dir/dwarf-fortress" || error "Failed to make the launcher executable"
+
+# Menu entry for this user. Icon points at this app's own 64px icon.
+status "Creating menu entry..."
+mkdir -p "$(dirname "$desktop_file")" || error "Failed to create applications folder"
+echo "[Desktop Entry]
+Name=Dwarf Fortress
+GenericName=Colony Simulation Game
+Comment=The deepest, most intricate simulation of a world that's ever been created (Classic edition, via Box64)
+Exec=$install_dir/dwarf-fortress
+Icon=$(dirname "$0")/icon-64.png
+Terminal=false
+Type=Application
+Categories=Game;Simulation;StrategyGame;
+Keywords=dwarf;fortress;roguelike;colony;
+StartupWMClass=dwarfort
+StartupNotify=true" > "$desktop_file" || error "Failed to create menu entry"
+
+status_green "Dwarf Fortress installed. Launch it from the Games menu or run: $install_dir/dwarf-fortress"
