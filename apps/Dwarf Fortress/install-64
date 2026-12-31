@@ -3,8 +3,8 @@
 # Everything is installed per-user under ~/.local: the game writes logs into its
 # own folder, so a root-owned system location would not work without extra steps.
 # Keep version and sha256 together at the top; updating the game means changing both.
-version=53_16
-sha256="2f9c0134b2465cccb705b8d3e322cdff07df7374ffbfafffe8f982f2ef7e7e7d"   # sha256sum of df_${version}_linux.tar.bz2; leave empty to skip verification
+version=53_18
+sha256="30cdc492f82486e718ef13d8e2fc51a272cb69fc1807f62cf8df3d8f1ba0e33c"   # sha256sum of df_${version}_linux.tar.bz2; leave empty to skip verification
 install_dir="$HOME/.local/share/dwarf-fortress"
 url="https://www.bay12games.com/dwarves/df_${version}_linux.tar.bz2"
 desktop_file="$HOME/.local/share/applications/dwarf-fortress.desktop"

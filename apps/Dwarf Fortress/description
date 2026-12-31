@@ -1,8 +1,9 @@
-The legendary colony simulation and roguelike game, running on your Pi through Box64.
-Dwarf Fortress generates an entire fantasy world with thousands of years of history, then lets you lead a band of dwarves to carve out a fortress in it. Nothing is scripted: every dwarf has a personality, every tree can be chopped, and every disaster (floods, magma, goblin sieges, an elephant) emerges from the simulation.
+The legendary colony simulation and roguelike game, running through Box64.
 
-This installs the free Classic edition straight from Bay 12 Games. It is an x86_64 Linux program, so this app also installs Box64 (from Pi-Apps) to translate it for your ARM processor. Box64 is its own Pi-Apps app and stays installed if you remove Dwarf Fortress, since other apps may use it; uninstall it from Pi-Apps separately if you no longer want it. The Classic edition uses text-style graphics by default.
+This installs the free Classic edition straight from Bay 12 Games. It is an x86_64 Linux program, so this app also installs Box64 (from Pi-Apps) to translate it for the ARM processor. Box64 is its own Pi-Apps app and stays installed if you remove Dwarf Fortress, since other apps may use it; uninstall it from Pi-Apps separately if you no longer want it. 
 
-After installing, launch it from Menu -> Games -> Dwarf Fortress, or run 'dwarf-fortress' in a terminal. The game itself is installed to ~/.local/share/dwarf-fortress. Your saves, settings and mods are stored separately by the game in "~/.local/share/Bay 12 Games/Dwarf Fortress", and uninstalling leaves that folder untouched, so your worlds survive.
+The Classic edition uses text-style graphics by default. It also has no music or sound effects: Dwarf Fortress's audio is part of the paid Premium edition, so silence is expected and not a bug.
+
+After installing, launch it from Menu -> Games -> Dwarf Fortress. The game itself is installed to ~/.local/share/dwarf-fortress. Your saves, settings and mods are stored separately by the game in "~/.local/share/Bay 12 Games/Dwarf Fortress", and uninstalling leaves that folder untouched, so your worlds survive.
 
 Requires a 64-bit OS. Expect it to run slower than on a desktop PC; a Pi 4 or newer with a smaller world and embark size works best.
